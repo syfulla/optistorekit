@@ -11,6 +11,9 @@ export const STORE_PHONE: string =
 export const STORE_ADDRESS: string =
   import.meta.env.VITE_STORE_ADDRESS?.trim() || '';
 
+export const CURRENCY_SYMBOL: string =
+  import.meta.env.VITE_CURRENCY_SYMBOL?.trim() || '₹';
+
 export const DEFAULT_COUNTRY_CODE: string =
   import.meta.env.VITE_DEFAULT_COUNTRY_CODE?.trim() || '91';
 

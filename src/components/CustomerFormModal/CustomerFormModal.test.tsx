@@ -101,4 +101,35 @@ describe('CustomerFormModal', () => {
     );
     expect(onSwitchToNewVisit).toHaveBeenCalledWith(existing);
   });
+
+  it('saves advance paid and clears amount due when Payment Settled is checked', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <CustomerFormModal
+        initialCustomer={null}
+        isNewVisitMode={false}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Imran Siddiqui'), {
+      target: { value: 'Neha Verma' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('+91 98765 43210'), {
+      target: { value: '+91 98111 00000' },
+    });
+
+    const numberInputs = screen.getAllByPlaceholderText('0');
+    fireEvent.change(numberInputs[0], { target: { value: '500' } });
+    fireEvent.change(numberInputs[1], { target: { value: '1000' } });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /payment settled/i }));
+    fireEvent.click(screen.getByRole('button', { name: /save record/i }));
+
+    const saved = onSave.mock.calls[0][0] as Customer;
+    expect(saved.visits[0].advancePaid).toBe(500);
+    expect(saved.visits[0].amountDue).toBe(0);
+    expect(saved.visits[0].paymentSettled).toBe(true);
+  });
 });

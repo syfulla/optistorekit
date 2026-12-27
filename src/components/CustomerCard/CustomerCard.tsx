@@ -4,8 +4,15 @@ import {
   Trash2,
   History,
   PlusCircle,
+  Phone,
+  CheckCircle2,
 } from 'lucide-react';
-import { formatEyeLine, isDueForCheckup } from '../../utils/messaging';
+import { CURRENCY_SYMBOL } from '../../config/store';
+import {
+  formatEyeLine,
+  isDueForCheckup,
+  hasPaymentDue,
+} from '../../utils/messaging';
 import type { Customer } from '../../types';
 
 interface CustomerCardProps {
@@ -15,6 +22,8 @@ interface CustomerCardProps {
   onNewVisit: (customer: Customer) => void;
   onEdit: (customer: Customer) => void;
   onDelete: (customer: Customer) => void;
+  onMarkReady?: (customer: Customer) => void;
+  onSettlePayment?: (customer: Customer) => void;
 }
 
 export default function CustomerCard({
@@ -24,15 +33,37 @@ export default function CustomerCard({
   onNewVisit,
   onEdit,
   onDelete,
+  onMarkReady,
+  onSettlePayment,
 }: CustomerCardProps) {
   const latest = customer.visits?.[0];
   const due = isDueForCheckup(latest?.visitDate);
+  const paymentDue = hasPaymentDue(latest);
+  const telHref = `tel:${String(customer.phone || '').replace(/[^\d+]/g, '')}`;
   const statusBadgeClass =
     customer.status === 'Ready for Pickup'
       ? 'badge-ready'
       : customer.status === 'Ordered'
         ? 'badge-ordered'
         : '';
+
+  const hasPaymentInfo =
+    latest?.paymentSettled ||
+    (latest?.advancePaid !== undefined && latest.advancePaid !== '') ||
+    (latest?.amountDue !== undefined && latest.amountDue !== '');
+
+  const paymentParts: string[] = [];
+  if (latest?.advancePaid !== undefined && latest.advancePaid !== '') {
+    paymentParts.push(`Advance: ${CURRENCY_SYMBOL}${latest.advancePaid}`);
+  }
+  if (
+    !latest?.paymentSettled &&
+    latest?.amountDue !== undefined &&
+    latest.amountDue !== '' &&
+    Number(latest.amountDue) > 0
+  ) {
+    paymentParts.push(`Due: ${CURRENCY_SYMBOL}${latest.amountDue}`);
+  }
 
   return (
     <article className="customer-card">
@@ -44,9 +75,27 @@ export default function CustomerCard({
               {customer.status || 'Testing Only'}
             </span>
             {due && <span className="badge badge-due">Due for Checkup</span>}
+            {hasPaymentInfo &&
+              (latest?.paymentSettled ? (
+                <span className="badge badge-ready">Payment Settled</span>
+              ) : (
+                <span className="badge badge-due">
+                  {paymentParts.join(' • ')}
+                </span>
+              ))}
           </div>
           <div className="customer-meta">
-            <span>Mobile: {customer.phone}</span>
+            <span>
+              Mobile: {customer.phone}{' '}
+              <a
+                href={telHref}
+                className="call-link"
+                aria-label={`Call ${customer.name}`}
+              >
+                <Phone size={13} />
+                Call
+              </a>
+            </span>
             {customer.age ? <span>Age: {customer.age}</span> : null}
             <span>Last Test: {latest?.visitDate || 'Not recorded'}</span>
             {customer.visits?.length > 1 && (
@@ -92,6 +141,24 @@ export default function CustomerCard({
         </div>
 
         <div className="action-group">
+          {customer.status === 'Ordered' && onMarkReady && (
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() => onMarkReady(customer)}
+            >
+              <CheckCircle2 size={15} />
+              Mark Ready
+            </button>
+          )}
+          {paymentDue && onSettlePayment && (
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() => onSettlePayment(customer)}
+            >
+              <CheckCircle2 size={15} />
+              Settle Payment
+            </button>
+          )}
           <button
             className="btn btn-sm btn-secondary"
             onClick={() => onNewVisit(customer)}

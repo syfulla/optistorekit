@@ -1,5 +1,10 @@
 import { X, Printer, PlusCircle } from 'lucide-react';
-import { STORE_NAME, STORE_PHONE, STORE_ADDRESS } from '../../config/store';
+import {
+  STORE_NAME,
+  STORE_PHONE,
+  STORE_ADDRESS,
+  CURRENCY_SYMBOL,
+} from '../../config/store';
 import { formatEyeLine } from '../../utils/messaging';
 import type { Customer } from '../../types';
 
@@ -79,6 +84,28 @@ export default function HistoryPrintModal({
                 {v.notes ? (
                   <div style={{ color: 'var(--text-muted)', marginTop: 4 }}>
                     Notes: {v.notes}
+                  </div>
+                ) : null}
+                {v.paymentSettled ? (
+                  <div style={{ color: '#166534', fontWeight: 600, marginTop: 4 }}>
+                    Payment: Settled
+                    {v.advancePaid !== undefined && v.advancePaid !== ''
+                      ? ` (Advance: ${CURRENCY_SYMBOL}${v.advancePaid})`
+                      : ''}
+                  </div>
+                ) : v.advancePaid !== undefined && v.advancePaid !== '' ||
+                  (v.amountDue !== undefined && v.amountDue !== '') ? (
+                  <div style={{ color: '#92400e', fontWeight: 600, marginTop: 4 }}>
+                    {[
+                      v.advancePaid !== undefined && v.advancePaid !== ''
+                        ? `Advance Paid: ${CURRENCY_SYMBOL}${v.advancePaid}`
+                        : '',
+                      v.amountDue !== undefined && v.amountDue !== ''
+                        ? `Amount Due: ${CURRENCY_SYMBOL}${v.amountDue}`
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
                   </div>
                 ) : null}
               </div>

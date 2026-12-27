@@ -9,7 +9,12 @@ import {
 import { auth, isFirebaseConfigured } from './firebase';
 import { STORE_NAME, STORE_TAGLINE } from './config/store';
 import { useCustomers } from './hooks/useCustomers';
-import { isDueForCheckup, exportCustomersToCsv } from './utils/messaging';
+import {
+  isDueForCheckup,
+  hasPaymentDue,
+  isPaymentSettled,
+  exportCustomersToCsv,
+} from './utils/messaging';
 import type { Customer } from './types';
 import CustomerCard from './components/CustomerCard';
 import CustomerFormModal from './components/CustomerFormModal';
@@ -17,7 +22,7 @@ import MessageModal from './components/MessageModal';
 import HistoryPrintModal from './components/HistoryPrintModal';
 import FirebaseModal from './components/FirebaseModal';
 
-type FilterTab = 'all' | 'ready' | 'due';
+type FilterTab = 'all' | 'ready' | 'due' | 'paymentDue' | 'paymentSettled';
 
 interface FormModalState {
   open: boolean;
@@ -43,6 +48,17 @@ export default function App() {
   const [messageCustomer, setMessageCustomer] = useState<Customer | null>(null);
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
   const [showFirebaseModal, setShowFirebaseModal] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string>('');
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+  };
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(''), 2500);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
 
   const useCloud = isFirebaseConfigured && Boolean(user);
   const { customers, loading, stats, saveCustomer, deleteCustomer } =
@@ -77,11 +93,28 @@ export default function App() {
   const handleSaveCustomer = async (record: Customer) => {
     await saveCustomer(record);
     setFormState({ open: false, customer: null, isNewVisit: false });
+    showToast(`Saved ${record.name}`);
   };
 
   const handleDeleteCustomer = async (customer: Customer) => {
     if (!window.confirm(`Delete record for ${customer.name}?`)) return;
     await deleteCustomer(customer.id);
+    showToast(`Deleted ${customer.name}`);
+  };
+
+  const handleMarkReady = async (customer: Customer) => {
+    await saveCustomer({ ...customer, status: 'Ready for Pickup' });
+    showToast(`${customer.name} marked Ready for Pickup`);
+  };
+
+  const handleSettlePayment = async (customer: Customer) => {
+    if (!customer.visits?.length) return;
+    const [latest, ...rest] = customer.visits;
+    await saveCustomer({
+      ...customer,
+      visits: [{ ...latest, amountDue: 0, paymentSettled: true }, ...rest],
+    });
+    showToast(`Payment settled for ${customer.name}`);
   };
 
   const filteredCustomers = useMemo(() => {
@@ -94,6 +127,9 @@ export default function App() {
       if (!matchesSearch) return false;
       if (activeTab === 'ready') return c.status === 'Ready for Pickup';
       if (activeTab === 'due') return isDueForCheckup(c.visits?.[0]?.visitDate);
+      if (activeTab === 'paymentDue') return hasPaymentDue(c.visits?.[0]);
+      if (activeTab === 'paymentSettled')
+        return isPaymentSettled(c.visits?.[0]);
       return true;
     });
   }, [customers, searchTerm, activeTab]);
@@ -283,6 +319,18 @@ export default function App() {
             >
               Due for Checkup ({stats.due})
             </button>
+            <button
+              className={`tab-btn ${activeTab === 'paymentDue' ? 'active' : ''}`}
+              onClick={() => setActiveTab('paymentDue')}
+            >
+              Payment Due ({stats.paymentDue})
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'paymentSettled' ? 'active' : ''}`}
+              onClick={() => setActiveTab('paymentSettled')}
+            >
+              Payment Settled ({stats.paymentSettled})
+            </button>
           </div>
         </section>
 
@@ -308,6 +356,8 @@ export default function App() {
                   setFormState({ open: true, customer: c, isNewVisit: false })
                 }
                 onDelete={handleDeleteCustomer}
+                onMarkReady={handleMarkReady}
+                onSettlePayment={handleSettlePayment}
               />
             ))}
           </section>
@@ -348,6 +398,12 @@ export default function App() {
 
       {showFirebaseModal && (
         <FirebaseModal onClose={() => setShowFirebaseModal(false)} />
+      )}
+
+      {toastMessage && (
+        <div className="toast no-print" role="status" aria-live="polite">
+          {toastMessage}
+        </div>
       )}
     </div>
   );

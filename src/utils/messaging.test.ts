@@ -6,6 +6,8 @@ import {
   buildWhatsAppUrl,
   buildSmsUrl,
   isDueForCheckup,
+  hasPaymentDue,
+  isPaymentSettled,
 } from './messaging';
 import type { Customer } from '../types';
 
@@ -53,12 +55,20 @@ describe('messaging utilities', () => {
     expect(rxMsg).toContain('SPH -1.50');
     expect(rxMsg).toContain('PD: 63 mm');
 
-    const readyMsg = generateMessage(
-      'ready',
-      sampleCustomer,
-      sampleCustomer.visits[0]
-    );
+    const readyMsg = generateMessage('ready', sampleCustomer, {
+      ...sampleCustomer.visits[0],
+      amountDue: 850,
+      paymentSettled: false,
+    });
     expect(readyMsg).toContain('glasses are ready for pickup');
+    expect(readyMsg).toContain('Balance due: ₹850.');
+
+    const settledReadyMsg = generateMessage('ready', sampleCustomer, {
+      ...sampleCustomer.visits[0],
+      amountDue: 850,
+      paymentSettled: true,
+    });
+    expect(settledReadyMsg).not.toContain('Balance due');
 
     const reminderMsg = generateMessage(
       'reminder',
@@ -88,5 +98,18 @@ describe('messaging utilities', () => {
     const today = new Date().toISOString().slice(0, 10);
     expect(isDueForCheckup(today, 6)).toBe(false);
     expect(isDueForCheckup('', 6)).toBe(false);
+  });
+
+  it('identifies payment due vs payment settled visits', () => {
+    expect(hasPaymentDue({ amountDue: 1200, paymentSettled: false })).toBe(
+      true
+    );
+    expect(hasPaymentDue({ amountDue: 1200, paymentSettled: true })).toBe(
+      false
+    );
+    expect(hasPaymentDue({ amountDue: 0, paymentSettled: false })).toBe(false);
+
+    expect(isPaymentSettled({ paymentSettled: true })).toBe(true);
+    expect(isPaymentSettled({ paymentSettled: false })).toBe(false);
   });
 });
