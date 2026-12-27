@@ -24,6 +24,9 @@ export interface Visit {
   leftEye: EyePrescription;
   pd: string;
   notes: string;
+  advancePaid?: number | '';
+  amountDue?: number | '';
+  paymentSettled?: boolean;
 }
 
 export interface Customer {

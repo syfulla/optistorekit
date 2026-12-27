@@ -4,7 +4,11 @@ import {
   saveCustomerRecord,
   deleteCustomerRecord,
 } from '../data/storage';
-import { isDueForCheckup } from '../utils/messaging';
+import {
+  isDueForCheckup,
+  hasPaymentDue,
+  isPaymentSettled,
+} from '../utils/messaging';
 import type { Customer } from '../types';
 
 export interface CustomerStats {
@@ -12,6 +16,8 @@ export interface CustomerStats {
   ready: number;
   due: number;
   ordered: number;
+  paymentDue: number;
+  paymentSettled: number;
 }
 
 export function useCustomers(
@@ -75,11 +81,19 @@ export function useCustomers(
       isDueForCheckup(c.visits?.[0]?.visitDate)
     ).length;
     const ordered = customers.filter((c) => c.status === 'Ordered').length;
+    const paymentDue = customers.filter((c) =>
+      hasPaymentDue(c.visits?.[0])
+    ).length;
+    const paymentSettled = customers.filter((c) =>
+      isPaymentSettled(c.visits?.[0])
+    ).length;
     return {
       total: customers.length,
       ready,
       due,
       ordered,
+      paymentDue,
+      paymentSettled,
     };
   }, [customers]);
 

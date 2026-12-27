@@ -17,6 +17,9 @@ const customer: Customer = {
       leftEye: { sph: '-1.75', cyl: '', axis: '', add: '' },
       pd: '63',
       notes: 'Blue-cut lens',
+      advancePaid: 500,
+      amountDue: 1000,
+      paymentSettled: false,
     },
   ],
 };
@@ -42,6 +45,7 @@ describe('CustomerCard', () => {
 
     expect(screen.getByText('Ayaan Khan')).toBeInTheDocument();
     expect(screen.getByText('Ready for Pickup')).toBeInTheDocument();
+    expect(screen.getByText(/Advance: ₹500 • Due: ₹1000/)).toBeInTheDocument();
     expect(screen.getByText(/SPH -1\.50/)).toBeInTheDocument();
 
     fireEvent.click(
@@ -51,5 +55,36 @@ describe('CustomerCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /new test/i }));
     expect(onNewVisit).toHaveBeenCalledWith(customer);
+
+    const callLink = screen.getByRole('link', { name: /call ayaan khan/i });
+    expect(callLink).toHaveAttribute('href', 'tel:+919876543210');
+  });
+
+  it('triggers Mark Ready and Settle Payment quick actions', () => {
+    const orderedCustomer: Customer = {
+      ...customer,
+      status: 'Ordered',
+    };
+    const onMarkReady = vi.fn();
+    const onSettlePayment = vi.fn();
+
+    render(
+      <CustomerCard
+        customer={orderedCustomer}
+        onMessage={vi.fn()}
+        onHistory={vi.fn()}
+        onNewVisit={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onMarkReady={onMarkReady}
+        onSettlePayment={onSettlePayment}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /mark ready/i }));
+    expect(onMarkReady).toHaveBeenCalledWith(orderedCustomer);
+
+    fireEvent.click(screen.getByRole('button', { name: /settle payment/i }));
+    expect(onSettlePayment).toHaveBeenCalledWith(orderedCustomer);
   });
 });

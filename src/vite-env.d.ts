@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly VITE_STORE_TAGLINE?: string;
   readonly VITE_STORE_PHONE?: string;
   readonly VITE_STORE_ADDRESS?: string;
+  readonly VITE_CURRENCY_SYMBOL?: string;
   readonly VITE_DEFAULT_COUNTRY_CODE?: string;
   readonly VITE_FIREBASE_API_KEY?: string;
   readonly VITE_FIREBASE_AUTH_DOMAIN?: string;

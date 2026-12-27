@@ -3,6 +3,7 @@ import {
   STORE_SLUG,
   STORE_PHONE,
   STORE_ADDRESS,
+  CURRENCY_SYMBOL,
   DEFAULT_COUNTRY_CODE,
 } from '../config/store';
 import type {
@@ -67,12 +68,17 @@ export function generateMessage(
         `${osLine}${pdLine}${notesLine}\n\n` +
         `Please save this message for your records. Visit us anytime if you need assistance!${contactFooter}`
       );
-    case 'ready':
+    case 'ready': {
+      const dueLine =
+        !visit.paymentSettled && Number(visit.amountDue) > 0
+          ? `\nBalance due: ${CURRENCY_SYMBOL}${visit.amountDue}.`
+          : '';
       return (
         `Hello ${name},\n` +
-        `Good news from *${STORE_NAME}*! Your new glasses are ready for pickup.\n\n` +
+        `Good news from *${STORE_NAME}*! Your new glasses are ready for pickup.${dueLine}\n\n` +
         `Feel free to visit our store at your convenience to collect them and check the fitting.${contactFooter}`
       );
+    }
     case 'reminder':
       return (
         `Hello ${name},\n` +
@@ -129,6 +135,15 @@ export function isDueForCheckup(
   return visitDate <= cutoff;
 }
 
+export function hasPaymentDue(visit?: Partial<Visit>): boolean {
+  if (!visit) return false;
+  return !visit.paymentSettled && Number(visit.amountDue) > 0;
+}
+
+export function isPaymentSettled(visit?: Partial<Visit>): boolean {
+  return Boolean(visit?.paymentSettled);
+}
+
 export function exportCustomersToCsv(customers: Customer[]): void {
   const headers = [
     'Name',
@@ -146,6 +161,9 @@ export function exportCustomersToCsv(customers: Customer[]): void {
     'OS ADD',
     'PD',
     'Notes',
+    'Advance Paid',
+    'Amount Due',
+    'Payment Settled',
   ];
 
   const escapeCsv = (val: unknown): string => {
@@ -176,6 +194,9 @@ export function exportCustomersToCsv(customers: Customer[]): void {
       os?.add || '',
       v?.pd || '',
       v?.notes || '',
+      v?.advancePaid ?? '',
+      v?.amountDue ?? '',
+      v?.paymentSettled ? 'Yes' : 'No',
     ]
       .map(escapeCsv)
       .join(',');

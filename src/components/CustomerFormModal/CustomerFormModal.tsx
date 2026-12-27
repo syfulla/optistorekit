@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { X, Save, AlertTriangle } from 'lucide-react';
+import { CURRENCY_SYMBOL } from '../../config/store';
 import {
   ORDER_STATUSES,
   normalizeWhatsAppDigits,
@@ -21,6 +22,24 @@ const emptyEye = (): EyePrescription => ({
   axis: '',
   add: '',
 });
+
+function buildQuarterSteps(min: number, max: number): string[] {
+  const steps: string[] = [];
+  for (let v = min; v <= max + 0.001; v += 0.25) {
+    const rounded = Math.round(v * 100) / 100;
+    if (rounded === 0) {
+      steps.push('0.00');
+    } else {
+      steps.push(`${rounded > 0 ? '+' : ''}${rounded.toFixed(2)}`);
+    }
+  }
+  return steps;
+}
+
+const SPH_PRESETS = buildQuarterSteps(-4, 4);
+const CYL_PRESETS = buildQuarterSteps(-3, 3);
+const AXIS_PRESETS = ['0', '15', '30', '45', '60', '75', '90', '105', '120', '135', '150', '165', '180'];
+const ADD_PRESETS = ['+0.75', '+1.00', '+1.25', '+1.50', '+1.75', '+2.00', '+2.25', '+2.50', '+2.75', '+3.00'];
 
 export default function CustomerFormModal({
   initialCustomer,
@@ -56,6 +75,19 @@ export default function CustomerFormModal({
   );
   const [pd, setPd] = useState<string>(existingVisit?.pd || '');
   const [notes, setNotes] = useState<string>(existingVisit?.notes || '');
+  const [advancePaid, setAdvancePaid] = useState<string>(
+    existingVisit?.advancePaid !== undefined && existingVisit.advancePaid !== ''
+      ? String(existingVisit.advancePaid)
+      : ''
+  );
+  const [amountDue, setAmountDue] = useState<string>(
+    existingVisit?.amountDue !== undefined && existingVisit.amountDue !== ''
+      ? String(existingVisit.amountDue)
+      : ''
+  );
+  const [paymentSettled, setPaymentSettled] = useState<boolean>(
+    Boolean(existingVisit?.paymentSettled)
+  );
   const [saving, setSaving] = useState<boolean>(false);
 
   const duplicateCustomer = useMemo(() => {
@@ -81,6 +113,13 @@ export default function CustomerFormModal({
       leftEye,
       pd,
       notes,
+      advancePaid: advancePaid !== '' ? Number(advancePaid) : '',
+      amountDue: paymentSettled
+        ? 0
+        : amountDue !== ''
+          ? Number(amountDue)
+          : '',
+      paymentSettled,
     };
 
     let visits: Visit[] = [];
@@ -117,6 +156,7 @@ export default function CustomerFormModal({
           <label>SPH</label>
           <input
             type="text"
+            list="sph-presets"
             placeholder="-1.25"
             value={eyeState.sph}
             onChange={(e) => setEyeState({ ...eyeState, sph: e.target.value })}
@@ -126,6 +166,7 @@ export default function CustomerFormModal({
           <label>CYL</label>
           <input
             type="text"
+            list="cyl-presets"
             placeholder="-0.50"
             value={eyeState.cyl}
             onChange={(e) => setEyeState({ ...eyeState, cyl: e.target.value })}
@@ -135,6 +176,7 @@ export default function CustomerFormModal({
           <label>AXIS</label>
           <input
             type="text"
+            list="axis-presets"
             placeholder="90"
             value={eyeState.axis}
             onChange={(e) => setEyeState({ ...eyeState, axis: e.target.value })}
@@ -144,6 +186,7 @@ export default function CustomerFormModal({
           <label>ADD</label>
           <input
             type="text"
+            list="add-presets"
             placeholder="+1.50"
             value={eyeState.add}
             onChange={(e) => setEyeState({ ...eyeState, add: e.target.value })}
@@ -279,6 +322,56 @@ export default function CustomerFormModal({
           {renderEyeInputs('Right Eye (OD)', rightEye, setRightEye)}
           {renderEyeInputs('Left Eye (OS)', leftEye, setLeftEye)}
 
+          <div className="eye-form-section">
+            <h4>Payment Details</h4>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Advance Paid ({CURRENCY_SYMBOL})</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0"
+                  value={advancePaid}
+                  onChange={(e) => setAdvancePaid(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label>Amount Due ({CURRENCY_SYMBOL})</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0"
+                  disabled={paymentSettled}
+                  value={paymentSettled ? '0' : amountDue}
+                  onChange={(e) => setAmountDue(e.target.value)}
+                />
+              </div>
+              <div className="form-group full">
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={paymentSettled}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setPaymentSettled(checked);
+                      if (checked) setAmountDue('0');
+                    }}
+                  />
+                  <span>Payment Settled</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
           <div className="form-group" style={{ marginTop: 12 }}>
             <label>Frame / Lens Notes</label>
             <textarea
@@ -302,6 +395,27 @@ export default function CustomerFormModal({
               {saving ? 'Saving...' : 'Save Record'}
             </button>
           </div>
+
+          <datalist id="sph-presets">
+            {SPH_PRESETS.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+          <datalist id="cyl-presets">
+            {CYL_PRESETS.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+          <datalist id="axis-presets">
+            {AXIS_PRESETS.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+          <datalist id="add-presets">
+            {ADD_PRESETS.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
         </form>
       </div>
     </div>
