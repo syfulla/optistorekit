@@ -37,6 +37,9 @@ describe('HistoryPrintModal', () => {
     expect(screen.getByText('Fatima Begum')).toBeInTheDocument();
     expect(screen.getByText(/Visit Date: 2026-12-01/i)).toBeInTheDocument();
     expect(screen.getByText(/SPH \+1\.50/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /save pdf/i })
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /add new eye test/i }));
     expect(onClose).toHaveBeenCalledTimes(1);

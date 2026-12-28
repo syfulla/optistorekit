@@ -75,14 +75,16 @@ export default function CustomerCard({
               {customer.status || 'Testing Only'}
             </span>
             {due && <span className="badge badge-due">Due for Checkup</span>}
-            {hasPaymentInfo &&
-              (latest?.paymentSettled ? (
-                <span className="badge badge-ready">Payment Settled</span>
-              ) : (
+            {latest?.paymentSettled ? (
+              <span className="badge badge-ready">Payment Settled</span>
+            ) : (
+              hasPaymentInfo &&
+              paymentParts.length > 0 && (
                 <span className="badge badge-due">
                   {paymentParts.join(' • ')}
                 </span>
-              ))}
+              )
+            )}
           </div>
           <div className="customer-meta">
             <span>
@@ -136,7 +138,7 @@ export default function CustomerCard({
             onClick={() => onHistory(customer)}
           >
             <History size={15} />
-            History &amp; Print
+            History &amp; PDF
           </button>
         </div>
 
