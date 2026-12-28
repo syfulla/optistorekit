@@ -1,4 +1,5 @@
-import { X, Printer, PlusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { X, FileDown, PlusCircle } from 'lucide-react';
 import {
   STORE_NAME,
   STORE_PHONE,
@@ -19,7 +20,19 @@ export default function HistoryPrintModal({
   onAddVisit,
   onClose,
 }: HistoryPrintModalProps) {
+  const [savingPdf, setSavingPdf] = useState(false);
+
   if (!customer) return null;
+
+  const handleSavePdf = async () => {
+    setSavingPdf(true);
+    try {
+      const { downloadPrescriptionPdf } = await import('../../utils/pdf');
+      downloadPrescriptionPdf(customer);
+    } finally {
+      setSavingPdf(false);
+    }
+  };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -128,10 +141,11 @@ export default function HistoryPrintModal({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => window.print()}
+            disabled={savingPdf}
+            onClick={handleSavePdf}
           >
-            <Printer size={16} />
-            Print / Save PDF
+            <FileDown size={16} />
+            {savingPdf ? 'Saving PDF...' : 'Save PDF'}
           </button>
         </div>
       </div>

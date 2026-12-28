@@ -10,6 +10,7 @@ export default defineConfig({
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'lucide-react'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          pdf: ['jspdf'],
         },
       },
     },
